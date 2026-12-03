@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frutería Tropical</title>
+<style>
+:root{
+  --bg:#fbf6ec;--surface:#ffffff;--ink:#2b2a22;--muted:#6f6b5c;--line:#e6dcc6;
+  --accent:#2f6b3a;--accent-ink:#ffffff;--soft:#eef4e6;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#1d2018;--surface:#272b21;--ink:#f1ecdc;--muted:#a9a58f;--line:#3a3f30;--accent:#8fd18b;--accent-ink:#14210f;--soft:#2f3a28}
+}
+:root[data-theme="dark"]{--bg:#1d2018;--surface:#272b21;--ink:#f1ecdc;--muted:#a9a58f;--line:#3a3f30;--accent:#8fd18b;--accent-ink:#14210f;--soft:#2f3a28}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;line-height:1.45}
+header{padding:28px 20px 8px;max-width:980px;margin:0 auto}
+h1{font-size:2rem;margin:0 0 4px;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted);font-family:system-ui,sans-serif;font-size:.95rem}
+main{max-width:980px;margin:0 auto;padding:16px 20px 140px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.emoji{font-size:2.6rem;line-height:1}
+.card h2{font-size:1.2rem;margin:0}
+.price{font-family:system-ui,sans-serif;color:var(--muted);font-size:.9rem}
+.price b{color:var(--ink);font-size:1.05rem}
+.stepper{display:flex;align-items:center;justify-content:space-between;background:var(--soft);border-radius:10px;padding:4px;font-family:system-ui,sans-serif}
+.stepper button{width:38px;height:38px;border:0;border-radius:8px;background:var(--surface);color:var(--ink);font-size:1.2rem;cursor:pointer;border:1px solid var(--line)}
+.stepper span{font-weight:600}
+.sub{font-family:system-ui,sans-serif;font-size:.9rem;color:var(--muted);min-height:1.3em}
+.sub b{color:var(--ink)}
+.add{border:0;border-radius:10px;padding:10px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:.95rem;cursor:pointer;font-family:system-ui,sans-serif}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.cart{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px))}
+.cart-in{max-width:980px;margin:0 auto;font-family:system-ui,sans-serif}
+.cart-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.total{font-size:1.2rem;font-weight:700}
+.link{background:none;border:0;color:var(--accent);cursor:pointer;font-size:.9rem;padding:6px}
+#lines{margin:8px 0 0;padding:0;list-style:none;font-size:.9rem;max-height:30vh;overflow:auto}
+#lines li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+#lines button{border:0;background:none;color:var(--muted);cursor:pointer}
+.empty{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Frutería Tropical</h1>
+  <p>Precios por kilo. Elige el peso y añade a tu cesta.</p>
+</header>
+<main id="grid"></main>
+<div class="cart"><div class="cart-in">
+  <div class="cart-top">
+    <div><span id="count">0 productos</span> · <span id="kg">0,00 kg</span></div>
+    <div class="total" id="total">0,00 €</div>
+    <button class="link" id="toggle" aria-expanded="false">Ver cesta</button>
+  </div>
+  <ul id="lines" hidden></ul>
+</div></div>
+<script>
+const FRUTAS=[
+ {id:'mango',n:'Mango',e:'🥭',p:3.99},
+ {id:'chirimoya',n:'Chirimoya',e:'🍈',p:4.50},
+ {id:'caqui',n:'Caqui',e:'🍊',p:2.80},
+ {id:'hass',n:'Aguacate Hass',e:'🥑',p:5.90},
+ {id:'papaya',n:'Papaya',e:'🧡',p:3.50},
+ {id:'guayaba',n:'Guayaba',e:'🍐',p:4.20},
+ {id:'platano',n:'Plátano',e:'🍌',p:1.99},
+ {id:'granada',n:'Granada',e:'🍎',p:3.20}
+];
+const STEP=250;
+const peso={};FRUTAS.forEach(f=>peso[f.id]=500);
+const cesta={};
+const eur=n=>n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const kgTxt=g=>(g/1000).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg';
+const grid=document.getElementById('grid');
+function renderCards(){
+ grid.innerHTML=FRUTAS.map(f=>`
+ <article class="card">
+  <div class="emoji" aria-hidden="true">${f.e}</div>
+  <h2>${f.n}</h2>
+  <div class="price"><b>${eur(f.p)}</b> / kg</div>
+  <div class="stepper">
+    <button data-a="menos" data-id="${f.id}" aria-label="Menos peso de ${f.n}">−</button>
+    <span id="w-${f.id}">${peso[f.id]} g</span>
+    <button data-a="mas" data-id="${f.id}" aria-label="Más peso de ${f.n}">+</button>
+  </div>
+  <div class="sub" id="s-${f.id}"></div>
+  <button class="add" data-a="add" data-id="${f.id}">Añadir a la cesta</button>
+ </article>`).join('');
+ FRUTAS.forEach(f=>upd(f.id));
+}
+function upd(id){
+ const f=FRUTAS.find(x=>x.id===id);
+ document.getElementById('w-'+id).textContent=peso[id]>=1000?kgTxt(peso[id]):peso[id]+' g';
+ document.getElementById('s-'+id).innerHTML='Importe: <b>'+eur(f.p*peso[id]/1000)+'</b>';
+}
+grid.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const id=b.dataset.id,a=b.dataset.a;
+ if(a==='mas'){peso[id]=Math.min(10000,peso[id]+STEP);upd(id)}
+ if(a==='menos'){peso[id]=Math.max(STEP,peso[id]-STEP);upd(id)}
+ if(a==='add'){cesta[id]=(cesta[id]||0)+peso[id];renderCesta()}
+});
+const lines=document.getElementById('lines');
+function renderCesta(){
+ let g=0,t=0;const ids=Object.keys(cesta);
+ lines.innerHTML=ids.length?ids.map(id=>{
+  const f=FRUTAS.find(x=>x.id===id),w=cesta[id],imp=f.p*w/1000;g+=w;t+=imp;
+  return `<li><span>${f.e} ${f.n} · ${kgTxt(w)}</span><span>${eur(imp)} <button data-q="${id}" aria-label="Quitar ${f.n}">✕</button></span></li>`;
+ }).join(''):'<li class="empty">La cesta está vacía. Añade alguna fruta.</li>';
+ document.getElementById('count').textContent=ids.length+(ids.length===1?' producto':' productos');
+ document.getElementById('kg').textContent=kgTxt(g);
+ document.getElementById('total').textContent=eur(t);
+}
+lines.addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(b){delete cesta[b.dataset.q];renderCesta()}});
+const tg=document.getElementById('toggle');
+tg.addEventListener('click',()=>{lines.hidden=!lines.hidden;tg.setAttribute('aria-expanded',String(!lines.hidden));tg.textContent=lines.hidden?'Ver cesta':'Ocultar cesta'});
+renderCards();renderCesta();
+</script>
+</body>
+</html>
